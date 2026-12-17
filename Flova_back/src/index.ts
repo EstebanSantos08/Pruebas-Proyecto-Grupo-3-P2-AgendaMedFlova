@@ -60,9 +60,11 @@ app.use('/api/estadisticas', estadisticasRoutes);
 
 app.use(errorMiddleware);
 
-app.listen(PORT, () => {
-  console.log(`🏥 Flova Backend API (MVC Local) escuchando en http://localhost:${PORT}`);
-  console.log(`💚 Salud: http://localhost:${PORT}/api/salud`);
-});
+if (process.env.NODE_ENV !== 'test' && !process.env.VITEST) {
+  app.listen(PORT, () => {
+    console.log(`🏥 Flova Backend API (MVC Local) escuchando en http://localhost:${PORT}`);
+    console.log(`💚 Salud: http://localhost:${PORT}/api/salud`);
+  });
+}
 
 export default app;

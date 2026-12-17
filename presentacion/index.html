@@ -270,7 +270,7 @@
         { title: 'Código Real: Pruebas 1 a 5', subtitle: 'Autenticación, validación de formularios y creación', note: 'Navega por las pestañas P1 a P5 para analizar el código exacto de auth.spec.js, citas.spec.js y terapias.spec.js bajo el patrón AAA.' },
         { title: 'Sandbox en Vivo: Pruebas 6, 7 y 8', subtitle: 'Simulador interactivo de completar, filtrar y eliminar', note: 'Esta diapositiva es un laboratorio en vivo: crea citas, márcalas como Completadas, alterna los filtros Todas/Pendientes/Completadas y elimina registros viendo la aserción exacta de Playwright que se verifica.' },
         { title: 'Evidencia 20/20 y Bugs Depurados', subtitle: 'Ejecución real y 4 hallazgos técnicos resueltos', note: 'Simula la salida real de npx playwright test (20 passed en 31.1s) y despliega los 4 problemas reales que surgieron durante la depuración y cómo los resolvimos.' },
-        { title: 'Quiz de QA y Comandos en Vivo', subtitle: 'Repaso evaluativo y ejecución local del reporte', note: 'Cierra la exposición haciendo participar al grupo con las 4 preguntas técnicas sobre Playwright y QA, y usa los comandos copiables para abrir el reporte HTML en vivo.' }
+        { title: 'Conclusiones y Recomendaciones', subtitle: 'Balance general del proyecto y próximos pasos sugeridos', note: 'Presenta las conclusiones obtenidas tras validar AgendaMedFlova y las recomendaciones prácticas para mantener la calidad del sistema, todo en un lenguaje claro y accesible. Al final se conservan los comandos para abrir el reporte en vivo.' }
       ];
 
       let currentSlide = 0;
@@ -291,7 +291,6 @@
       let simStep = 0;
       let simTimer = null;
       let openBug = 0;
-      let quizAnswers = {};
 
       const PYRAMID = {
         unit: { color: 'accent-green', titleColor: 'text-green', title: 'Base: Pruebas Unitarias', metrics: 'Velocidad: Muy alta · Costo: Bajo · Alcance: Función/Módulo aislado', desc: 'Verifican funciones puras de forma aislada (por ejemplo, validarCedulaEcuatoriana o cálculo de anticipación 12h/24h) sin levantar navegador ni base de datos.' },
@@ -332,11 +331,18 @@
         { title: 'Bug 4 · Patrón glob * no interceptaba DELETE /api/terapias/100', cause: 'El patrón **/api/terapias* coincidía con /api/terapias, pero un solo asterisco no cruza la barra "/" de /api/terapias/100, dejando el ítem visible en la Prueba 8.', fix: 'Se cambió el patrón a **/api/terapias** (doble asterisco) y la Prueba 8 pasó en Chromium y Firefox.' }
       ];
 
-      const QUIZ = [
-        { q: '1. ¿Por qué en Playwright preferimos getByRole() y getByLabel() frente a selectores CSS como div > form > button:nth-child(3)?', options: ['Porque los selectores CSS no funcionan en Firefox', 'Porque validan accesibilidad real y no se rompen con cambios visuales de diseño o Tailwind', 'Porque hacen que el servidor backend responda más rápido'], correct: 1, explain: 'Los selectores orientados al usuario garantizan que la interfaz sea accesible (<label>, role="alert", aria-label) y hacen las pruebas resistentes a refactors de estilos.' },
-        { q: '2. ¿Qué función cumple page.route() en nuestras pruebas E2E?', options: ['Navegar entre páginas sin usar React Router', 'Interceptar peticiones HTTP para devolver respuestas controladas, rápidas y deterministas', 'Compilar el código TypeScript antes de abrir el navegador'], correct: 1, explain: 'Permite probar escenarios de error (401), estados en memoria y flujos completos sin depender ni ensuciar la base de datos.' },
-        { q: '3. ¿Qué regla de Playwright explica por qué falló inicialmente DELETE /api/terapias/100 con el patrón **/api/terapias*?', options: ['Que DELETE no está soportado en Chromium', 'Que un solo asterisco (*) no coincide a través de separadores de ruta "/", se requiere **', 'Que Playwright bloquea las peticiones con números en la URL'], correct: 1, explain: 'El comodín doble ** coincide con subrutas que contienen barras adicionales como /api/terapias/100.' },
-        { q: '4. ¿Qué verifica exactamente la aserción await expect(cita).toHaveClass(/completed/) en la Prueba 6?', options: ['Que el registro se eliminó del DOM', 'Que al completar la cita, el contenedor padre recibió la clase CSS "completed" en la interfaz', 'Que el navegador cerró la pestaña correctamente'], correct: 1, explain: 'Confirma el cambio de estado visual en el DOM después de ejecutar la acción Completar.' }
+      const CONCLUSIONS = [
+        { title: 'Validación desde la vista del usuario', badge: 'badge-cyan', accent: 'accent-cyan', text: 'Se comprobó que las pruebas automatizadas verifican el funcionamiento real de AgendaMedFlova tal como lo experimenta una persona al navegar, asegurando que el ingreso, el agendamiento de citas y la gestión de terapias operen correctamente.' },
+        { title: 'Ahorro de tiempo y menor error humano', badge: 'badge-green', accent: 'accent-green', text: 'La ejecución automática de los 20 casos en Chrome y Firefox se completó en poco más de 31 segundos, lo que reduce drásticamente el tiempo frente a revisiones manuales y evita descuidos tras cada cambio.' },
+        { title: 'Detección temprana de fallos de uso', badge: 'badge-purple', accent: 'accent-purple', text: 'El proceso permitió descubrir y corregir a tiempo inconvenientes que afectaban la experiencia diaria, como demoras al iniciar, cierres inesperados de sesión al cambiar de pantalla y errores al borrar registros.' },
+        { title: 'Pruebas seguras sin afectar datos reales', badge: 'badge-amber', accent: 'accent-amber', text: 'Al simular las respuestas del sistema durante las evaluaciones, se logró comprobar tanto el funcionamiento normal como los mensajes de error sin alterar ni poner en riesgo la información real de pacientes o citas.' }
+      ];
+
+      const RECOMMENDATIONS = [
+        { title: 'Ejecutar las pruebas antes de cada cambio', badge: 'badge-green', accent: 'accent-green', text: 'Se recomienda correr esta revisión automática cada vez que se actualice la aplicación, para detectar cualquier fallo a tiempo antes de que afecte a quienes usan el sistema.' },
+        { title: 'Ampliar la cobertura a más funciones', badge: 'badge-cyan', accent: 'accent-cyan', text: 'Es aconsejable sumar progresivamente pruebas similares para otros procesos importantes, como la edición de datos personales, la reprogramación de citas y la consulta de historiales.' },
+        { title: 'Mantener mensajes y etiquetas claras', badge: 'badge-purple', accent: 'accent-purple', text: 'Se sugiere conservar textos descriptivos y avisos comprensibles en todos los formularios, lo cual mejora la experiencia de pacientes y administradores y facilita las verificaciones automáticas.' },
+        { title: 'Incluir pruebas en pantallas móviles', badge: 'badge-amber', accent: 'accent-amber', text: 'Para futuras etapas, se recomienda validar también el comportamiento del sistema en teléfonos y tabletas, asegurando una atención cómoda desde cualquier dispositivo.' }
       ];
 
       function escapeHtml(str) {
@@ -752,34 +758,39 @@ await page.getByRole('button', { name: 'Eliminar Terapia para eliminar' }).click
           }
 
           case 9: {
-            const answered = Object.keys(quizAnswers).length;
-            const score = QUIZ.reduce((acc, q, i) => acc + (quizAnswers[i] === q.correct ? 1 : 0), 0);
             const cmds = `cd Flova_front\nnpm run build\nnpm run test:e2e\nnpm run test:e2e:report`;
             stage.innerHTML = `
               <div class="stack">
                 <div class="row-between">
                   <div>
-                    <h2>9. Quiz de Pruebas de Software y Demo en Vivo</h2>
-                    <p class="muted">Comprueba el dominio de los conceptos de QA y ejecuta el reporte HTML en vivo.</p>
+                    <h2>9. Conclusiones y Recomendaciones</h2>
+                    <p class="muted">Síntesis de los resultados obtenidos en AgendaMedFlova y sugerencias para su evolución.</p>
                   </div>
-                  <span class="badge ${score === QUIZ.length ? 'badge-green' : 'badge-purple'}">Puntaje: ${score} / ${QUIZ.length} (${answered} respondidas)</span>
+                  <span class="badge badge-green">Cierre del Proyecto · Grupo 3</span>
                 </div>
                 <div class="grid-2">
-                  ${QUIZ.map((item, qi) => `
-                    <div class="box stack-sm">
-                      <p style="font-weight: 700; font-size: 12px;">${item.q}</p>
-                      <div class="stack-sm">
-                        ${item.options.map((opt, oi) => {
-                          let cls = 'quiz-opt';
-                          if (quizAnswers[qi] !== undefined) {
-                            if (oi === item.correct) cls += ' correct';
-                            else if (quizAnswers[qi] === oi) cls += ' wrong';
-                          }
-                          return `<button data-quiz-q="${qi}" data-quiz-opt="${oi}" type="button" class="${cls}">${opt}</button>`;
-                        }).join('')}
-                      </div>
-                      ${quizAnswers[qi] !== undefined ? `<p class="muted" style="font-size: 12px; padding-top: 6px; border-top: 1px solid var(--border);">${item.explain}</p>` : ''}
-                    </div>`).join('')}
+                  <div class="stack-sm">
+                    <h3 class="text-cyan">Conclusiones</h3>
+                    ${CONCLUSIONS.map((c) => `
+                      <div class="box ${c.accent} stack-sm">
+                        <div class="row-between">
+                          <strong style="font-size: 13px;">${c.title}</strong>
+                          <span class="badge ${c.badge}">Conclusión</span>
+                        </div>
+                        <p class="muted" style="font-size: 12.5px;">${c.text}</p>
+                      </div>`).join('')}
+                  </div>
+                  <div class="stack-sm">
+                    <h3 class="text-purple">Recomendaciones</h3>
+                    ${RECOMMENDATIONS.map((r) => `
+                      <div class="box ${r.accent} stack-sm">
+                        <div class="row-between">
+                          <strong style="font-size: 13px;">${r.title}</strong>
+                          <span class="badge ${r.badge}">Recomendación</span>
+                        </div>
+                        <p class="muted" style="font-size: 12.5px;">${r.text}</p>
+                      </div>`).join('')}
+                  </div>
                 </div>
                 <div class="ide-win">
                   <div class="ide-bar">
@@ -789,10 +800,6 @@ await page.getByRole('button', { name: 'Eliminar Terapia para eliminar' }).click
                   <pre id="demo-cmds"><code>${escapeHtml(cmds)}</code></pre>
                 </div>
               </div>`;
-            stage.querySelectorAll('[data-quiz-opt]').forEach((b) => b.addEventListener('click', () => {
-              quizAnswers[Number(b.getAttribute('data-quiz-q'))] = Number(b.getAttribute('data-quiz-opt'));
-              renderSlide();
-            }));
             document.getElementById('btn-copy').addEventListener('click', copyCommands);
             break;
           }
