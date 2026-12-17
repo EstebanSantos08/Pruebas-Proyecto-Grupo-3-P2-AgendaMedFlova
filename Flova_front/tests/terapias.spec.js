@@ -117,3 +117,65 @@ test('debe permitir crear una terapia correctamente', async ({ page }) => {
   await expect(page.locator('#terapia-mensaje')).toHaveText('Terapia registrada correctamente.');
   await expect(page.getByText('Terapia de Prueba')).toBeVisible();
 });
+
+// Prueba 8: Eliminar una terapia correctamente
+test('debe permitir eliminar una terapia correctamente', async ({ page }) => {
+  let terapias = [];
+  let siguienteId = 100;
+
+  await page.route('**/api/terapias**', async (route) => {
+    const metodo = route.request().method();
+    const url = new URL(route.request().url());
+
+    if (metodo === 'POST') {
+      const payload = route.request().postDataJSON();
+      const nueva = {
+        id: siguienteId++,
+        nombre: payload.nombre,
+        descripcion: payload.descripcion,
+        especialidad: payload.especialidad,
+        duracion: payload.duracion,
+        precio: payload.precio,
+        imagen: null,
+        activa: true,
+      };
+      terapias.push(nueva);
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Terapia creada exitosamente', terapia: nueva }),
+      });
+      return;
+    }
+
+    if (metodo === 'DELETE') {
+      const id = Number(url.pathname.split('/').pop());
+      terapias = terapias.filter((t) => t.id !== id);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ message: 'Terapia eliminada exitosamente' }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(terapias),
+    });
+  });
+
+  await loginAdmin(page);
+  await page.goto('/admin/terapias');
+
+  await page.getByLabel('Nombre de la terapia').fill('Terapia para eliminar');
+  await page.getByLabel('Descripción').fill('Descripción temporal');
+  await page.getByRole('button', { name: 'Agregar terapia' }).click();
+
+  await expect(page.getByText('Terapia para eliminar')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Eliminar Terapia para eliminar' }).click();
+
+  await expect(page.getByText('Terapia para eliminar')).not.toBeVisible();
+});

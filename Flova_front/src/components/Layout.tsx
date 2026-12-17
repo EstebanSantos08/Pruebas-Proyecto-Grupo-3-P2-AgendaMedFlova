@@ -60,6 +60,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   <LayoutDashboard className="w-4 h-4" />
                   Dashboard
                 </NavLink>
+                <NavLink to="/paciente/citas" className={linkClass}>
+                  Citas
+                </NavLink>
                 <NavLink to="/admin/terapias" className={linkClass}>
                   Terapias
                 </NavLink>

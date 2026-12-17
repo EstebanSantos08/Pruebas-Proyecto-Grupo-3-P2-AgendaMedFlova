@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { citasApi } from '../../api/citas.api';
 import { Cita } from '../../types/modelos';
 import { EstadoBadge } from '../../components/EstadoBadge';
+import { useAuth } from '../../context/AuthContext';
 
 export const MisCitasPage: React.FC = () => {
+  const { usuario } = useAuth();
   const [citas, setCitas] = useState<Cita[]>([]);
   const [estadoFiltro, setEstadoFiltro] = useState('');
   const [cargando, setCargando] = useState(true);
@@ -28,6 +30,16 @@ export const MisCitasPage: React.FC = () => {
     cargarCitas();
   }, [estadoFiltro]);
 
+  const completarCita = async (id: number) => {
+    setError('');
+    try {
+      await citasApi.actualizar(id, { estado: 'completada' });
+      await cargarCitas();
+    } catch (err: any) {
+      setError(err.message || 'No se pudo completar la cita.');
+    }
+  };
+
   const confirmarCancelacion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!citaCancelarId) return;
@@ -46,7 +58,36 @@ export const MisCitasPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-slate-900">Mis citas</h1>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setEstadoFiltro('')}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md cursor-pointer ${
+                estadoFiltro === '' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Todas
+            </button>
+            <button
+              type="button"
+              onClick={() => setEstadoFiltro('pendiente')}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md cursor-pointer ${
+                estadoFiltro === 'pendiente' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Pendientes
+            </button>
+            <button
+              type="button"
+              onClick={() => setEstadoFiltro('completada')}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md cursor-pointer ${
+                estadoFiltro === 'completada' ? 'bg-teal-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              Completadas
+            </button>
+          </div>
           <select
             aria-label="Filtrar por estado"
             value={estadoFiltro}
@@ -83,8 +124,13 @@ export const MisCitasPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {citas.map((cita) => (
-            <div key={cita.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
+            <div
+              key={cita.id}
+              className={`bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                cita.estado === 'completada' ? 'completed' : ''
+              }`}
+            >
+              <div className={`space-y-1 ${cita.estado === 'completada' ? 'completed' : ''}`}>
                 <div className="flex items-center gap-2">
                   <h2 className="font-semibold text-slate-900">{cita.terapia?.nombre}</h2>
                   <EstadoBadge estado={cita.estado} />
@@ -104,13 +150,26 @@ export const MisCitasPage: React.FC = () => {
               </div>
 
               {['pendiente', 'confirmada'].includes(cita.estado) && (
-                <button
-                  type="button"
-                  onClick={() => setCitaCancelarId(cita.id)}
-                  className="px-3 py-1.5 text-sm font-medium text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-50 cursor-pointer self-start sm:self-center"
-                >
-                  Cancelar cita
-                </button>
+                <div className="flex items-center gap-2 self-start sm:self-center">
+                  {(usuario?.rol === 'admin' || usuario?.rol === 'medico') && (
+                    <button
+                      type="button"
+                      aria-label={`Completar ${cita.sintomas}`}
+                      onClick={() => completarCita(cita.id)}
+                      className="px-3 py-1.5 text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-50 cursor-pointer"
+                    >
+                      Completar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Cancelar ${cita.sintomas}`}
+                    onClick={() => setCitaCancelarId(cita.id)}
+                    className="px-3 py-1.5 text-sm font-medium text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-50 cursor-pointer"
+                  >
+                    Cancelar cita
+                  </button>
+                </div>
               )}
             </div>
           ))}

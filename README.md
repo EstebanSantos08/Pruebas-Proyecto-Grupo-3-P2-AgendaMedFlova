@@ -36,10 +36,10 @@ Pruebas-Proyecto-Grupo-3-P2-AgendaMedFlova/
 │   │   │   ├── medico/             # Agenda del médico (confirmar, completar, notas médicas)
 │   │   │   └── admin/              # Dashboard financiero, CRUD de terapias, gestión de usuarios
 │   │   └── types/                  # Interfaces TypeScript alineadas al backend
-│   ├── tests/                      # Pruebas E2E con Playwright
+│   ├── tests/                      # Pruebas E2E con Playwright (10 pruebas × 2 navegadores = 20 ejecuciones)
 │   │   ├── auth.spec.js            # Interfaz de login, credenciales inválidas y válidas
-│   │   ├── citas.spec.js           # Validación y agendamiento de citas
-│   │   └── terapias.spec.js        # Validación y creación de terapias
+│   │   ├── citas.spec.js           # Validación, agendamiento, flujo completo con completado y filtrado (Pendientes/Completadas/Todas)
+│   │   └── terapias.spec.js        # Validación, creación y eliminación de terapias
 │   ├── playwright.config.js        # Configuración (Chromium, Firefox, HTML + List reporter)
 │   ├── .env.example
 │   └── package.json
@@ -72,7 +72,13 @@ Pruebas-Proyecto-Grupo-3-P2-AgendaMedFlova/
 
 3. **Pruebas E2E (`Flova_front/tests/`):**
    - Ejecutadas con **Playwright** sobre **Chromium** y **Firefox** contra `npm run preview` (`http://localhost:5173`).
-   - Simulan las respuestas de la API mediante `page.route(...)` para validar la interfaz de autenticación, flujos de error y creación de citas/terapias de forma determinista y sin depender de estado previo de base de datos.
+   - Cobertura completa de las **8 pruebas funcionales** (10 casos E2E / 20 ejecuciones en verde):
+     - Interfaz de autenticación, rechazo de credenciales incorrectas y login válido.
+     - Validación de campos vacíos al agendar citas o registrar terapias (`role="alert"`).
+     - Creación correcta de citas y terapias.
+     - Flujo completo de autenticación, creación, completado (`completed`) y filtrado (`Pendientes`, `Completadas`, `Todas`).
+     - Eliminación de registros y verificación de desaparición en la interfaz.
+   - Simulan las respuestas de la API mediante `page.route(...)` para ejecutarse de forma determinista y sin depender de estado previo de base de datos.
 
 ---
 

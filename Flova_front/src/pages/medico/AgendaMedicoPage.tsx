@@ -68,7 +68,12 @@ export const AgendaMedicoPage: React.FC = () => {
       ) : (
         <div className="space-y-4">
           {citas.map((cita) => (
-            <div key={cita.id} className="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+            <div
+              key={cita.id}
+              className={`bg-white rounded-xl border border-slate-200 p-5 space-y-3 ${
+                cita.estado === 'completada' ? 'completed' : ''
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <h2 className="font-semibold text-slate-900">{cita.paciente?.nombreCompleto}</h2>
@@ -106,6 +111,7 @@ export const AgendaMedicoPage: React.FC = () => {
                     )}
                     <button
                       type="button"
+                      aria-label={`Completar ${cita.sintomas}`}
                       onClick={() => actualizarEstado(cita.id, 'completada')}
                       className="px-3 py-1.5 text-sm bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg cursor-pointer"
                     >
