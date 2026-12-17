@@ -86,6 +86,12 @@ export const crearTerapia = async (req: Request, res: Response): Promise<void> =
 export const actualizarTerapia = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = parseInt(req.params.id, 10);
+    const existente = await TerapiaModel.buscarPorId(id);
+    if (!existente) {
+      res.status(404).json({ error: 'Terapia no encontrada' });
+      return;
+    }
+
     const { nombre, descripcion, especialidad, duracion, precio, imagen, activa } = req.body;
 
     const terapia = await TerapiaModel.actualizar(id, {
@@ -111,6 +117,12 @@ export const actualizarTerapia = async (req: Request, res: Response): Promise<vo
 export const eliminarTerapia = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = parseInt(req.params.id, 10);
+    const existente = await TerapiaModel.buscarPorId(id);
+    if (!existente) {
+      res.status(404).json({ error: 'Terapia no encontrada' });
+      return;
+    }
+
     await TerapiaModel.eliminar(id);
     res.json({ message: 'Terapia eliminada exitosamente' });
   } catch (error: any) {

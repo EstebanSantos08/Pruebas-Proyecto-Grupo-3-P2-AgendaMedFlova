@@ -1,0 +1,34 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Flova Frontend - npm run dev",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"Flova_front",
+				"run",
+				"dev",
+				"--",
+				"--host",
+				"127.0.0.1"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Flova Backend - npm run dev",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"Flova_back",
+				"run",
+				"dev"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

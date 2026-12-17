@@ -2,6 +2,9 @@ import { Response } from 'express';
 import { UsuarioModel } from '../models/usuario.model';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { encriptarPassword } from '../utils/password';
+import { validarCedulaEcuatoriana } from '../utils/validadores';
+
+const ROLES_VALIDOS = ['paciente', 'medico', 'admin'];
 
 const formatearUsuario = (usuario: any) => ({
   ...usuario,
@@ -49,6 +52,68 @@ export const obtenerUsuarioPorId = async (req: AuthRequest, res: Response): Prom
   }
 };
 
+export const crearUsuario = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { cedula, nombreCompleto, email, telefono, tipoSeguro, password, rol } = req.body;
+
+    if (!cedula || !nombreCompleto || !tipoSeguro || !password) {
+      res.status(400).json({ error: 'Faltan campos obligatorios (cedula, nombreCompleto, tipoSeguro, password)' });
+      return;
+    }
+
+    const cedulaStr = String(cedula).trim();
+    if (!validarCedulaEcuatoriana(cedulaStr)) {
+      res.status(400).json({ error: 'Cédula ecuatoriana inválida' });
+      return;
+    }
+
+    if (String(password).length < 6) {
+      res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+      return;
+    }
+
+    const rolFinal = rol ? String(rol) : 'paciente';
+    if (!ROLES_VALIDOS.includes(rolFinal)) {
+      res.status(400).json({ error: 'Rol inválido (permitidos: paciente, medico, admin)' });
+      return;
+    }
+
+    const usuarioExistente = await UsuarioModel.buscarPorCedula(cedulaStr);
+    if (usuarioExistente) {
+      res.status(409).json({ error: 'Ya existe un usuario registrado con esta cédula' });
+      return;
+    }
+
+    if (email) {
+      const emailExistente = await UsuarioModel.buscarPorEmail(String(email).trim());
+      if (emailExistente) {
+        res.status(409).json({ error: 'Ya existe un usuario registrado con este correo' });
+        return;
+      }
+    }
+
+    const passwordHash = await encriptarPassword(String(password));
+    const usuario = await UsuarioModel.crear({
+      cedula: cedulaStr,
+      username: cedulaStr,
+      nombreCompleto: String(nombreCompleto).trim(),
+      email: email ? String(email).trim() : null,
+      telefono: telefono ? String(telefono).trim() : null,
+      tipoSeguro: String(tipoSeguro),
+      password: passwordHash,
+      rol: rolFinal,
+    });
+
+    res.status(201).json({
+      message: 'Usuario creado exitosamente',
+      usuario: formatearUsuario(usuario),
+    });
+  } catch (error: any) {
+    console.error('Error en crearUsuario:', error);
+    res.status(500).json({ error: error.message || 'Error al crear usuario' });
+  }
+};
+
 export const actualizarUsuario = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = parseInt(req.params.id, 10);
@@ -62,6 +127,12 @@ export const actualizarUsuario = async (req: AuthRequest, res: Response): Promis
 
     if (rol && actual.rol !== 'admin') {
       res.status(403).json({ error: 'Solo los administradores pueden cambiar roles' });
+      return;
+    }
+
+    const existente = await UsuarioModel.buscarPorId(id);
+    if (!existente) {
+      res.status(404).json({ error: 'Usuario no encontrado' });
       return;
     }
 
@@ -88,6 +159,12 @@ export const actualizarUsuario = async (req: AuthRequest, res: Response): Promis
 export const eliminarUsuario = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = parseInt(req.params.id, 10);
+    const existente = await UsuarioModel.buscarPorId(id);
+    if (!existente) {
+      res.status(404).json({ error: 'Usuario no encontrado' });
+      return;
+    }
+
     await UsuarioModel.eliminar(id);
     res.json({ message: 'Usuario eliminado exitosamente' });
   } catch (error: any) {

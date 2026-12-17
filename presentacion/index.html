@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pruebas E2E con Playwright — AgendaMedFlova (Offline)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [data-theme="dark"] {
+      --bg: #090d16;
+      --card: #111827;
+      --surface: #0d1322;
+      --code-bg: #070b14;
+      --border: #253047;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #06b6d4;
+      --primary-fg: #042f2e;
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --pink: #ec4899;
+      --pink-soft: rgba(236, 72, 153, 0.14);
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --code-bg: #f1f5f9;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #0891b2;
+      --primary-fg: #ffffff;
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --cyan: #0891b2;
+      --cyan-soft: rgba(8, 145, 178, 0.12);
+      --pink: #db2777;
+      --pink-soft: rgba(219, 39, 119, 0.12);
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 18%, var(--cyan-soft), transparent 36%),
+        radial-gradient(circle at 88% 12%, var(--purple-soft), transparent 34%),
+        radial-gradient(circle at 80% 88%, var(--green-soft), transparent 36%);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .container { max-width: 1120px; width: 100%; margin: 0 auto; }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+    .header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple), var(--green));
+      color: #ffffff;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;
+    }
+    .title { font-size: 14px; font-weight: 700; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .btn {
+      padding: 6px 10px; font-size: 12px; font-weight: 600; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg);
+      cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      color: #ffffff; border-color: transparent;
+    }
+    .progress-track { margin-top: 8px; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--green));
+      transition: width 0.3s ease;
+    }
+    main { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .stage {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 28px; box-shadow: 0 12px 28px rgba(0,0,0,0.18);
+      animation: fadeSlide 0.25s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    aside.notes {
+      background: var(--card); border: 1px solid var(--purple); border-left: 4px solid var(--purple);
+      border-radius: 12px; padding: 16px;
+    }
+    footer { border-top: 1px solid var(--border); background: var(--card); padding: 10px 20px; font-size: 12px; color: var(--muted); }
+    .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } .stage { padding: 18px; } }
+    .box { padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+    .box.active { border-color: var(--cyan); box-shadow: 0 0 0 2px var(--cyan); }
+    .accent-cyan { border-left: 4px solid var(--cyan); background: linear-gradient(135deg, var(--cyan-soft), var(--surface)); }
+    .accent-purple { border-left: 4px solid var(--purple); background: linear-gradient(135deg, var(--purple-soft), var(--surface)); }
+    .accent-green { border-left: 4px solid var(--green); background: linear-gradient(135deg, var(--green-soft), var(--surface)); }
+    .accent-red { border-left: 4px solid var(--red); background: linear-gradient(135deg, var(--red-soft), var(--surface)); }
+    .accent-amber { border-left: 4px solid var(--amber); background: linear-gradient(135deg, var(--amber-soft), var(--surface)); }
+    .accent-pink { border-left: 4px solid var(--pink); background: linear-gradient(135deg, var(--pink-soft), var(--surface)); }
+
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border);
+    }
+    .badge-cyan { color: var(--cyan); background: var(--cyan-soft); border-color: var(--cyan); }
+    .badge-purple { color: var(--purple); background: var(--purple-soft); border-color: var(--purple); }
+    .badge-green { color: var(--green); background: var(--green-soft); border-color: var(--green); }
+    .badge-red { color: var(--red); background: var(--red-soft); border-color: var(--red); }
+    .badge-amber { color: var(--amber); background: var(--amber-soft); border-color: var(--amber); }
+    .badge-pink { color: var(--pink); background: var(--pink-soft); border-color: var(--pink); }
+
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; border: 1px solid var(--border); background: var(--card); }
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .stack > * + * { margin-top: 16px; }
+    .stack-sm > * + * { margin-top: 8px; }
+    h1 {
+      font-size: 30px; font-weight: 800; line-height: 1.2;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--green));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    h2 { font-size: 22px; font-weight: 700; }
+    h3 { font-size: 16px; font-weight: 700; }
+    .muted { color: var(--muted); }
+    .text-cyan { color: var(--cyan); }
+    .text-purple { color: var(--purple); }
+    .text-green { color: var(--green); }
+    .text-red { color: var(--red); }
+    .text-amber { color: var(--amber); }
+
+    /* Ventana tipo IDE / Terminal */
+    .ide-win {
+      border-radius: 12px; border: 1px solid var(--border); background: var(--code-bg); overflow: hidden;
+    }
+    .ide-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    .dots { display: inline-flex; gap: 6px; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot-r { background: #ff5f56; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #27c93f; }
+    .ide-win pre {
+      padding: 12px 14px; font-size: 12px; overflow-x: auto; line-height: 1.55; margin: 0; border: none; background: transparent;
+    }
+    .tok-comment { color: var(--muted); font-style: italic; }
+    .tok-str { color: var(--green); }
+    .tok-kw { color: var(--purple); font-weight: 700; }
+    .tok-fn { color: var(--cyan); font-weight: 600; }
+    .tok-num { color: var(--amber); }
+    .tok-err { color: var(--red); font-weight: 700; }
+
+    .tabs { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); gap: 4px; }
+    .tab-btn { padding: 5px 10px; border-radius: 6px; border: none; background: transparent; color: var(--fg); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: linear-gradient(90deg, var(--cyan), var(--purple)); color: #ffffff; }
+    .hidden { display: none !important; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; max-width: 780px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 20px; }
+    .quiz-opt { width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--fg); font-size: 12px; cursor: pointer; }
+    .quiz-opt.correct { border-color: var(--green); background: var(--green-soft); color: var(--fg); font-weight: 700; }
+    .quiz-opt.wrong { border-color: var(--red); background: var(--red-soft); color: var(--fg); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); text-transform: uppercase; font-size: 11px; }
+    input[type="text"] {
+      flex: 1; min-width: 0; padding: 7px 10px; font-size: 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    }
+    .completed-text { text-decoration: line-through; opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-row">
+        <div class="brand">
+          <span class="logo">QA</span>
+          <div>
+            <p class="title">Pruebas de Software — Suite E2E con Playwright</p>
+            <p id="slide-subtitle" class="subtitle">Diapositiva 1 de 10</p>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button id="btn-prev" type="button" class="btn">← Anterior</button>
+          <span id="slide-counter" class="subtitle" style="padding: 0 6px; font-family: monospace;">1 / 10</span>
+          <button id="btn-next" type="button" class="btn btn-primary">Siguiente →</button>
+          <button id="btn-index" type="button" class="btn">Índice</button>
+          <button id="btn-notes" type="button" class="btn">Notas</button>
+          <button id="btn-theme" type="button" class="btn">Tema Claro</button>
+          <button id="btn-fullscreen" type="button" class="btn">Pantalla completa</button>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-fill" style="width: 10%;"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="slide-stage" class="stage"></section>
+
+    <aside id="notes-panel" class="notes hidden">
+      <div class="row-between" style="margin-bottom: 6px;">
+        <span class="text-purple" style="font-size: 12px; font-weight: 700; text-transform: uppercase;">Notas del expositor (Tecla N)</span>
+        <button id="btn-close-notes" type="button" class="btn">Ocultar</button>
+      </div>
+      <p id="notes-text" class="muted"></p>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <span>Pruebas de Software · Grupo 3: Esteban Santos, David Rodríguez, Jonathan Ampuero, Brayan Gualotuña</span>
+      <span>Atajos: ← / → navegar · Espacio avanzar · N notas · G índice · F pantalla completa</span>
+    </div>
+  </footer>
+
+  <div id="index-modal" class="modal-backdrop hidden">
+    <div class="modal-card stack">
+      <div class="row-between">
+        <h2>Índice de la Exposición</h2>
+        <button id="btn-close-index" type="button" class="btn">Cerrar (Esc)</button>
+      </div>
+      <div id="index-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SLIDES = [
+        { title: 'Portada: Pruebas E2E con Playwright', subtitle: 'Aseguramiento de Calidad en AgendaMedFlova', note: 'Introduce el objetivo central de la materia Pruebas de Software: validar automáticamente el comportamiento real del sistema AgendaMedFlova (SUT) desde el navegador del usuario final utilizando Playwright en Chromium y Firefox.' },
+        { title: 'Pirámide de Pruebas y Rol E2E', subtitle: 'Por qué automatizar de extremo a extremo', note: 'Haz clic en los 3 niveles de la pirámide y compara pruebas manuales vs. automatizadas. Explica que las pruebas E2E están en la cima porque validan UI, enrutamiento, validaciones, permisos y estado en conjunto.' },
+        { title: 'Arquitectura en playwright.config.js', subtitle: 'Cross-browser, webServer, evidencias y reportes', note: 'Explica cada propiedad del archivo playwright.config.js: testDir, timeout de 30s, 4 workers en paralelo sobre Chromium y Firefox, webServer con npm run preview, y generación automática de screenshots/traces solo al fallar.' },
+        { title: 'Selectores Semánticos y Patrón AAA', subtitle: 'Buenas prácticas de automatización y accesibilidad', note: 'Alterna entre mala práctica y buena práctica para mostrar por qué evitar selectores CSS/XPath frágiles. Explica getByRole, getByLabel, role="alert" y la estructura Arrange-Act-Assert aplicada en cada test.' },
+        { title: 'Aislamiento con page.route()', subtitle: 'Mocking determinista de red e independencia de BD', note: 'Muestra por qué las pruebas E2E de frontend usan page.route(): garantizan velocidad, determinismo (simulan HTTP 401, 200, 201, PUT y DELETE) y permiten probar errores sin ensuciar PostgreSQL.' },
+        { title: 'Matriz de Casos de Prueba (CP-01 a CP-08)', subtitle: 'Diseño formal de pruebas y cobertura funcional', note: 'Usa los filtros para recorrer los 8 escenarios diseñados: pruebas positivas, negativas/validación, flujo completo, filtrado de estados y eliminación de registros.' },
+        { title: 'Código Real: Pruebas 1 a 5', subtitle: 'Autenticación, validación de formularios y creación', note: 'Navega por las pestañas P1 a P5 para analizar el código exacto de auth.spec.js, citas.spec.js y terapias.spec.js bajo el patrón AAA.' },
+        { title: 'Sandbox en Vivo: Pruebas 6, 7 y 8', subtitle: 'Simulador interactivo de completar, filtrar y eliminar', note: 'Esta diapositiva es un laboratorio en vivo: crea citas, márcalas como Completadas, alterna los filtros Todas/Pendientes/Completadas y elimina registros viendo la aserción exacta de Playwright que se verifica.' },
+        { title: 'Evidencia 20/20 y Bugs Depurados', subtitle: 'Ejecución real y 4 hallazgos técnicos resueltos', note: 'Simula la salida real de npx playwright test (20 passed en 31.1s) y despliega los 4 problemas reales que surgieron durante la depuración y cómo los resolvimos.' },
+        { title: 'Quiz de QA y Comandos en Vivo', subtitle: 'Repaso evaluativo y ejecución local del reporte', note: 'Cierra la exposición haciendo participar al grupo con las 4 preguntas técnicas sobre Playwright y QA, y usa los comandos copiables para abrir el reporte HTML en vivo.' }
+      ];
+
+      let currentSlide = 0;
+      let pyramidLevel = 'e2e';
+      let testingCompare = 'auto';
+      let selectorMode = 'good';
+      let mockScenario = 'login401';
+      let matrixFilter = 'all';
+      let codeTab = 0;
+
+      let sandboxItems = [{ id: 1, texto: 'Realizar control de fisioterapia', estado: 'pendiente' }];
+      let sandboxNextId = 2;
+      let sandboxFilter = 'todas';
+      let sandboxLog = 'Esperando interacción... Prueba crear, completar, filtrar o eliminar.';
+      let sandboxAssertion = "await expect(page.getByText('Realizar control de fisioterapia')).toBeVisible();";
+
+      let simRunning = false;
+      let simStep = 0;
+      let simTimer = null;
+      let openBug = 0;
+      let quizAnswers = {};
+
+      const PYRAMID = {
+        unit: { color: 'accent-green', titleColor: 'text-green', title: 'Base: Pruebas Unitarias', metrics: 'Velocidad: Muy alta · Costo: Bajo · Alcance: Función/Módulo aislado', desc: 'Verifican funciones puras de forma aislada (por ejemplo, validarCedulaEcuatoriana o cálculo de anticipación 12h/24h) sin levantar navegador ni base de datos.' },
+        integration: { color: 'accent-amber', titleColor: 'text-amber', title: 'Centro: Pruebas de Integración / API', metrics: 'Velocidad: Media · Costo: Medio · Alcance: Rutas + Controladores + BD', desc: 'Comprueban que los endpoints REST (/api/auth, /api/citas, /api/terapias) respondan correctamente los códigos HTTP 200, 201, 400, 401, 403 y 409.' },
+        e2e: { color: 'accent-purple', titleColor: 'text-purple', title: 'Cima: Pruebas E2E / Sistema (Nuestro Foco)', metrics: 'Velocidad: Realista (31.1s) · Confianza: Máxima · Alcance: Usuario Real', desc: 'Playwright abre Chromium y Firefox reales, renderiza React, llena formularios, hace clic en botones y valida visualmente mensajes, clases CSS (.completed) y desaparición del DOM.' }
+      };
+
+      const MOCK_SCENARIOS = {
+        login401: { badge: 'badge-red', accent: 'accent-red', label: '401 · Login Inválido', title: 'Escenario Negativo: Login Inválido (HTTP 401)', file: 'tests/auth.spec.js (Prueba 2)', route: "await page.route('**/api/auth/login', async (route) => {\n  await route.fulfill({ status: 401, body: JSON.stringify({ error: 'Contraseña incorrecta' }) });\n});", why: 'Permite verificar que la interfaz captura el rechazo del servidor y muestra exactamente el mensaje en role="alert" sin navegar a /paciente/citas.' },
+        perfil: { badge: 'badge-green', accent: 'accent-green', label: '200 · /api/auth/perfil', title: 'Persistencia de Sesión tras page.goto() (HTTP 200)', file: 'tests/citas.spec.js & terapias.spec.js', route: "await page.route('**/api/auth/perfil', async (route) => {\n  await route.fulfill({ status: 200, body: JSON.stringify(usuarioAdmin) });\n});", why: 'Al usar page.goto() directo a rutas protegidas, AuthContext valida el token contra /api/auth/perfil. Sin este mock, el token se invalidaría y redirigía a /login.' },
+        citasMem: { badge: 'badge-purple', accent: 'accent-purple', label: 'GET/POST/PUT · Citas', title: 'Estado en Memoria para Flujo Completo y Filtrado', file: 'tests/citas.spec.js (Pruebas 6 y 7)', route: "await page.route('**/api/citas**', async (route) => {\n  // GET (?estado=pendiente|completada), POST (push), PUT (estado: 'completada')\n});", why: 'Simula una mini-BD en memoria durante la prueba: POST agrega la cita, PUT cambia estado a "completada" y GET ?estado filtra los resultados.' },
+        deleteTerapia: { badge: 'badge-amber', accent: 'accent-amber', label: 'DELETE · Terapias/**', title: 'Eliminación con Glob Doble Asterisco (DELETE)', file: 'tests/terapias.spec.js (Prueba 8)', route: "await page.route('**/api/terapias**', async (route) => {\n  if (method === 'DELETE') terapias = terapias.filter((t) => t.id !== id);\n});", why: 'Usa ** para interceptar también /api/terapias/100. Al eliminar el registro, el GET posterior ya no lo devuelve y Playwright valida not.toBeVisible().' }
+      };
+
+      const MATRIX = [
+        { id: 'CP-01', cat: 'auth', file: 'auth.spec.js', name: 'Interfaz de autenticación', type: 'Smoke / UI', badge: 'badge-cyan', pre: 'Navegar a /login', expected: 'Heading, Cédula, Contraseña y botón Iniciar sesión visibles.' },
+        { id: 'CP-02', cat: 'neg', file: 'auth.spec.js', name: 'Rechazo de credenciales incorrectas', type: 'Negativa', badge: 'badge-red', pre: 'Mock 401 en /api/auth/login', expected: 'role="alert" muestra error y no entra a Mis citas.' },
+        { id: 'CP-03', cat: 'auth', file: 'auth.spec.js', name: 'Inicio de sesión exitoso', type: 'Positiva', badge: 'badge-green', pre: 'Mock 200 paciente 1234567890', expected: 'Redirección a Mis citas y nombre de usuario visible.' },
+        { id: 'CP-04', cat: 'neg', file: 'citas.spec.js / terapias.spec.js', name: 'Validación de formularios vacíos', type: 'Validación', badge: 'badge-amber', pre: 'Sesión iniciada', expected: 'role="alert" muestra error de campos obligatorios.' },
+        { id: 'CP-05', cat: 'flow', file: 'citas.spec.js / terapias.spec.js', name: 'Creación exitosa de cita / terapia', type: 'Positiva', badge: 'badge-green', pre: 'Datos válidos ingresados', expected: 'Mensaje #cita-mensaje / #terapia-mensaje y visible en lista.' },
+        { id: 'CP-06', cat: 'flow', file: 'citas.spec.js', name: 'Flujo completo + marcar completada', type: 'Flujo E2E', badge: 'badge-purple', pre: 'Login admin + cita agendada', expected: 'Botón Completar aplica clase CSS /completed/.' },
+        { id: 'CP-07', cat: 'flow', file: 'citas.spec.js', name: 'Filtrado Pendientes / Completadas / Todas', type: 'Funcional', badge: 'badge-pink', pre: '1 cita pendiente y 1 completada', expected: 'Cada filtro muestra solo las citas de su estado y oculta el resto.' },
+        { id: 'CP-08', cat: 'flow', file: 'terapias.spec.js', name: 'Eliminación de terapia', type: 'Eliminación', badge: 'badge-red', pre: 'Terapia "Terapia para eliminar" creada', expected: 'Clic en Eliminar Terapia para eliminar -> not.toBeVisible().' }
+      ];
+
+      const CODE_P1_P5 = [
+        { tab: 'P1 · UI Login', file: 'auth.spec.js', goal: 'Verificar que todos los controles de acceso esenciales estén renderizados y accesibles.', aaa: 'Arrange: Ir a /login | Act: Esperar carga | Assert: 4 aserciones toBeVisible().', code: `test('debe mostrar los elementos necesarios para iniciar sesión', async ({ page }) => {\n  await page.goto('/login');\n\n  await expect(page.getByRole('heading', { name: 'Iniciar sesión en Flova' })).toBeVisible();\n  await expect(page.getByLabel('Cédula')).toBeVisible();\n  await expect(page.getByLabel('Contraseña')).toBeVisible();\n  await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();\n});` },
+        { tab: 'P2 · Error 401', file: 'auth.spec.js', goal: 'Confirmar que credenciales inválidas muestran alerta semántica y bloquean acceso.', aaa: 'Arrange: Mock 401 + /login | Act: Llenar datos malos + clic | Assert: role="alert" y not.toBeVisible().', code: `test('debe rechazar credenciales incorrectas', async ({ page }) => {\n  await page.route('**/api/auth/login', r => r.fulfill({ status: 401, body: JSON.stringify({ error: 'Contraseña incorrecta' }) }));\n  await page.goto('/login');\n  await page.getByLabel('Cédula').fill('usuarioIncorrecto');\n  await page.getByLabel('Contraseña').fill('contraseñaIncorrecta');\n  await page.getByRole('button', { name: 'Iniciar sesión' }).click();\n\n  await expect(page.getByRole('alert')).toHaveText('Contraseña incorrecta');\n  await expect(page.getByRole('heading', { name: 'Mis citas' })).not.toBeVisible();\n});` },
+        { tab: 'P3 · Login OK', file: 'auth.spec.js', goal: 'Validar autenticación correcta, redirección por rol y visibilidad del usuario logueado.', aaa: 'Arrange: Mock 200 | Act: Login con 1234567890 | Assert: Heading Mis citas + nombre visible.', code: `test('debe permitir iniciar sesión con credenciales correctas', async ({ page }) => {\n  await page.goto('/login');\n  await page.getByLabel('Cédula').fill('1234567890');\n  await page.getByLabel('Contraseña').fill('password123');\n  await page.getByRole('button', { name: 'Iniciar sesión' }).click();\n\n  await expect(page.getByRole('heading', { name: 'Mis citas' })).toBeVisible();\n  await expect(page.getByText('Juan Pérez García')).toBeVisible();\n});` },
+        { tab: 'P4 · Campos Vacíos', file: 'citas.spec.js', goal: 'Evitar envíos incompletos validando mensajes de error en citas y terapias.', aaa: 'Arrange: Login helper + ruta formulario | Act: Clic sin datos | Assert: role="alert" exacto.', code: `test('no debe agendar una cita con campos vacíos', async ({ page }) => {\n  await loginPaciente(page);\n  await page.goto('/paciente/agendar');\n  await page.getByRole('button', { name: 'Agendar cita' }).click();\n\n  await expect(page.getByRole('alert')).toHaveText('Todos los campos son obligatorios para agendar la cita.');\n});` },
+        { tab: 'P5 · Creación OK', file: 'terapias.spec.js', goal: 'Verificar confirmación visual (#cita-mensaje / #terapia-mensaje) y persistencia en la lista.', aaa: 'Arrange: Mocks de catálogo/POST | Act: Completar formulario + enviar | Assert: Mensaje y texto visible.', code: `test('debe permitir crear una terapia correctamente', async ({ page }) => {\n  await loginAdmin(page);\n  await page.goto('/admin/terapias');\n  await page.getByLabel('Nombre de la terapia').fill('Terapia de Prueba');\n  await page.getByLabel('Descripción').fill('Descripción de prueba');\n  await page.getByRole('button', { name: 'Agregar terapia' }).click();\n\n  await expect(page.locator('#terapia-mensaje')).toHaveText('Terapia registrada correctamente.');\n  await expect(page.getByText('Terapia de Prueba')).toBeVisible();\n});` }
+      ];
+
+      const BUGS_FOUND = [
+        { title: 'Bug 1 · Timeout de 30s al usar npm run dev con 4 workers', cause: 'Al lanzar Chromium y Firefox en paralelo, Vite dev server compilaba 1597 módulos en frío por demanda y excedía los 30s por test (duración total > 4 min, 13 fallos).', fix: 'Se configuró webServer: { command: "npm run preview" } sobre el build compilado en dist/. La carga pasó a milisegundos y la suite completa bajó a 31.1s.' },
+        { title: 'Bug 2 · Redirección inesperada a /login tras page.goto()', cause: 'Las pruebas de citas y terapias navegaban directo con page.goto("/paciente/agendar"). Eso recargaba React y disparaba GET /api/auth/perfil; al no estar mockeado, borraba el token.', fix: 'Se agregó el interceptor **/api/auth/perfil dentro de loginPaciente() y loginAdmin().' },
+        { title: 'Bug 3 · Colisión de rutas por precedencia LIFO en page.route()', cause: 'En Playwright, el último page.route() registrado tiene prioridad. El mock genérico dentro de loginPaciente() sobrescribía al mock específico de POST /api/citas.', fix: 'Se consolidó **/api/citas** en un solo handler ordenado que discrimina por url.pathname y método HTTP.' },
+        { title: 'Bug 4 · Patrón glob * no interceptaba DELETE /api/terapias/100', cause: 'El patrón **/api/terapias* coincidía con /api/terapias, pero un solo asterisco no cruza la barra "/" de /api/terapias/100, dejando el ítem visible en la Prueba 8.', fix: 'Se cambió el patrón a **/api/terapias** (doble asterisco) y la Prueba 8 pasó en Chromium y Firefox.' }
+      ];
+
+      const QUIZ = [
+        { q: '1. ¿Por qué en Playwright preferimos getByRole() y getByLabel() frente a selectores CSS como div > form > button:nth-child(3)?', options: ['Porque los selectores CSS no funcionan en Firefox', 'Porque validan accesibilidad real y no se rompen con cambios visuales de diseño o Tailwind', 'Porque hacen que el servidor backend responda más rápido'], correct: 1, explain: 'Los selectores orientados al usuario garantizan que la interfaz sea accesible (<label>, role="alert", aria-label) y hacen las pruebas resistentes a refactors de estilos.' },
+        { q: '2. ¿Qué función cumple page.route() en nuestras pruebas E2E?', options: ['Navegar entre páginas sin usar React Router', 'Interceptar peticiones HTTP para devolver respuestas controladas, rápidas y deterministas', 'Compilar el código TypeScript antes de abrir el navegador'], correct: 1, explain: 'Permite probar escenarios de error (401), estados en memoria y flujos completos sin depender ni ensuciar la base de datos.' },
+        { q: '3. ¿Qué regla de Playwright explica por qué falló inicialmente DELETE /api/terapias/100 con el patrón **/api/terapias*?', options: ['Que DELETE no está soportado en Chromium', 'Que un solo asterisco (*) no coincide a través de separadores de ruta "/", se requiere **', 'Que Playwright bloquea las peticiones con números en la URL'], correct: 1, explain: 'El comodín doble ** coincide con subrutas que contienen barras adicionales como /api/terapias/100.' },
+        { q: '4. ¿Qué verifica exactamente la aserción await expect(cita).toHaveClass(/completed/) en la Prueba 6?', options: ['Que el registro se eliminó del DOM', 'Que al completar la cita, el contenedor padre recibió la clase CSS "completed" en la interfaz', 'Que el navegador cerró la pestaña correctamente'], correct: 1, explain: 'Confirma el cambio de estado visual en el DOM después de ejecutar la acción Completar.' }
+      ];
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function highlightCode(code) {
+        const tokenRegex = /(\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\b(?:import|export|default|from|const|let|var|async|await|if|else|return|test|expect|true|false)\b|\b(?:getByRole|getByLabel|getByText|locator|goto|fill|click|selectOption|route|fulfill|toBeVisible|toHaveText|toHaveClass|defineConfig)\b|\bnot\b|\b\d+\b)/g;
+        let result = '';
+        let lastIndex = 0;
+        let m;
+        while ((m = tokenRegex.exec(code)) !== null) {
+          if (m.index > lastIndex) {
+            result += escapeHtml(code.slice(lastIndex, m.index));
+          }
+          const tok = m[0];
+          let cls = 'tok-num';
+          if (tok.startsWith('//')) cls = 'tok-comment';
+          else if (tok[0] === "'" || tok[0] === '"' || tok[0] === '`') cls = 'tok-str';
+          else if (tok === 'not') cls = 'tok-err';
+          else if (/^(import|export|default|from|const|let|var|async|await|if|else|return|test|expect|true|false)$/.test(tok)) cls = 'tok-kw';
+          else if (/^(getByRole|getByLabel|getByText|locator|goto|fill|click|selectOption|route|fulfill|toBeVisible|toHaveText|toHaveClass|defineConfig)$/.test(tok)) cls = 'tok-fn';
+          result += `<span class="${cls}">${escapeHtml(tok)}</span>`;
+          lastIndex = tokenRegex.lastIndex;
+        }
+        if (lastIndex < code.length) {
+          result += escapeHtml(code.slice(lastIndex));
+        }
+        return result;
+      }
+
+      function ideWindow(filename, code, isRaw) {
+        return `
+          <div class="ide-win">
+            <div class="ide-bar">
+              <div class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+              <code class="muted" style="font-size: 11px;">${escapeHtml(filename)}</code>
+            </div>
+            <pre><code>${isRaw ? escapeHtml(code) : highlightCode(code)}</code></pre>
+          </div>`;
+      }
+
+      function renderSlide() {
+        const stage = document.getElementById('slide-stage');
+        const s = SLIDES[currentSlide];
+        document.getElementById('slide-subtitle').textContent = `Diapositiva ${currentSlide + 1} de ${SLIDES.length} · ${s.title}`;
+        document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${SLIDES.length}`;
+        document.getElementById('progress-bar').style.width = `${((currentSlide + 1) / SLIDES.length) * 100}%`;
+        document.getElementById('notes-text').textContent = s.note;
+        document.getElementById('btn-prev').disabled = currentSlide === 0;
+        document.getElementById('btn-next').textContent = currentSlide === SLIDES.length - 1 ? 'Reiniciar ↺' : 'Siguiente →';
+
+        switch (currentSlide) {
+          case 0:
+            stage.innerHTML = `
+              <div class="stack" style="padding: 12px 0;">
+                <div><span class="badge badge-purple">Materia: Pruebas de Software · Proyecto Grupo 3</span></div>
+                <h1>Pruebas E2E Automatizadas con Playwright</h1>
+                <p class="muted" style="max-width: 760px; font-size: 16px;">
+                  Diseño, automatización, depuración y ejecución multi-navegador de <strong>8 escenarios funcionales</strong> (10 casos E2E) aplicados sobre el sistema web <strong>AgendaMedFlova</strong> como Sistema Bajo Prueba (SUT).
+                </p>
+                <div class="grid-4">
+                  <div class="box accent-cyan"><p class="subtitle">Cobertura E2E</p><p class="text-cyan" style="font-weight: 800; font-size: 16px;">8 Escenarios / 10 Tests</p></div>
+                  <div class="box accent-purple"><p class="subtitle">Motores Reales</p><p class="text-purple" style="font-weight: 800; font-size: 16px;">Chromium & Firefox</p></div>
+                  <div class="box accent-green"><p class="subtitle">Resultado Suite</p><p class="text-green" style="font-weight: 800; font-size: 16px;">20 / 20 Passed</p></div>
+                  <div class="box accent-amber"><p class="subtitle">Tiempo de Ejecución</p><p class="text-amber" style="font-weight: 800; font-size: 16px;">31.1s (4 workers)</p></div>
+                </div>
+                <div class="box stack-sm">
+                  <p class="subtitle" style="font-weight: 700; text-transform: uppercase;">Integrantes — Grupo 3</p>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <span class="badge badge-cyan">Esteban Santos</span>
+                    <span class="badge badge-purple">David Rodríguez</span>
+                    <span class="badge badge-green">Jonathan Ampuero</span>
+                    <span class="badge badge-amber">Brayan Gualotuña</span>
+                  </div>
+                </div>
+                <div class="row-between" style="padding-top: 14px; border-top: 1px solid var(--border);">
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    <span class="badge badge-cyan">auth.spec.js</span>
+                    <span class="badge badge-purple">citas.spec.js</span>
+                    <span class="badge badge-green">terapias.spec.js</span>
+                  </div>
+                  <button id="btn-start" type="button" class="btn btn-primary" style="padding: 10px 16px; font-size: 14px;">Iniciar exposición QA →</button>
+                </div>
+              </div>`;
+            document.getElementById('btn-start').addEventListener('click', () => goToSlide(1));
+            break;
+
+          case 1: {
+            const lvl = PYRAMID[pyramidLevel];
+            stage.innerHTML = `
+              <div class="stack">
+                <div>
+                  <h2>1. Pirámide de Pruebas y Rol de Playwright</h2>
+                  <p class="muted">Haz clic en cada nivel para entender qué validan las pruebas E2E respecto a unitarias e integración.</p>
+                </div>
+                <div class="grid-2">
+                  <div class="box stack-sm" style="display: flex; flex-direction: column; align-items: center;">
+                    <button data-pyr="e2e" type="button" class="btn" style="width: 65%; padding: 10px; border-color: var(--purple); background: ${pyramidLevel === 'e2e' ? 'var(--purple)' : 'var(--purple-soft)'}; color: ${pyramidLevel === 'e2e' ? '#fff' : 'var(--purple)'};">▲ E2E / Sistema (Playwright)</button>
+                    <button data-pyr="integration" type="button" class="btn" style="width: 82%; padding: 10px; border-color: var(--amber); background: ${pyramidLevel === 'integration' ? 'var(--amber)' : 'var(--amber-soft)'}; color: ${pyramidLevel === 'integration' ? '#fff' : 'var(--amber)'};">■ Integración / API REST</button>
+                    <button data-pyr="unit" type="button" class="btn" style="width: 100%; padding: 10px; border-color: var(--green); background: ${pyramidLevel === 'unit' ? 'var(--green)' : 'var(--green-soft)'}; color: ${pyramidLevel === 'unit' ? '#fff' : 'var(--green)'};">▬▬ Pruebas Unitarias (Funciones aisladas)</button>
+                    <p class="muted" style="font-size: 12px; text-align: center; padding-top: 6px;">${lvl.metrics}</p>
+                  </div>
+                  <div class="box ${lvl.color} stack">
+                    <h3 class="${lvl.titleColor}">${lvl.title}</h3>
+                    <p class="muted">${lvl.desc}</p>
+                    <div class="stack-sm" style="padding-top: 10px; border-top: 1px solid var(--border);">
+                      <div class="row-between">
+                        <span class="muted" style="font-size: 12px; font-weight: 700; text-transform: uppercase;">Comparativa de Enfoque</span>
+                        <div class="tabs">
+                          <button data-tcomp="manual" type="button" class="tab-btn" style="${testingCompare === 'manual' ? 'background: var(--red); color: #fff;' : ''}">Manual (✗)</button>
+                          <button data-tcomp="auto" type="button" class="tab-btn" style="${testingCompare === 'auto' ? 'background: var(--green); color: #fff;' : ''}">Automatizado (✓)</button>
+                        </div>
+                      </div>
+                      <p class="muted" style="font-size: 13px;">
+                        ${testingCompare === 'manual'
+                          ? '<strong class="text-red">Pruebas manuales:</strong> lentas de repetir en cada cambio, propensas a error humano y costosas de validar en múltiples navegadores.'
+                          : '<strong class="text-green">Pruebas automatizadas con Playwright:</strong> ejecutan los 10 casos en Chromium y Firefox en 31.1s tras cada cambio, generando evidencias ante fallos.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>`;
+            stage.querySelectorAll('[data-pyr]').forEach((b) => b.addEventListener('click', () => { pyramidLevel = b.getAttribute('data-pyr'); renderSlide(); }));
+            stage.querySelectorAll('[data-tcomp]').forEach((b) => b.addEventListener('click', () => { testingCompare = b.getAttribute('data-tcomp'); renderSlide(); }));
+            break;
+          }
+
+          case 2: {
+            const items = [
+              { accent: 'accent-cyan', tc: 'text-cyan', k: 'testDir & timeout', v: "'./tests' · 30000 ms", d: 'Ubica automáticamente auth.spec.js, citas.spec.js y terapias.spec.js con límite de 30s por prueba.' },
+              { accent: 'accent-purple', tc: 'text-purple', k: 'projects (Cross-Browser)', v: 'chromium + firefox', d: 'Valida compatibilidad real del DOM, eventos y CSS en Desktop Chrome y Desktop Firefox en paralelo.' },
+              { accent: 'accent-red', tc: 'text-red', k: 'Evidencias Automáticas', v: 'screenshot & trace', d: "screenshot: 'only-on-failure' y trace: 'on-first-retry' capturan estado exacto solo cuando ocurre un defecto." },
+              { accent: 'accent-green', tc: 'text-green', k: 'webServer & Reporters', v: 'npm run preview · list + html', d: 'Levanta el build optimizado en localhost:5173 y genera salida en consola (list) + reporte interactivo (html).' }
+            ];
+            const cfgCode = `import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  timeout: 30000,
+  use: {
+    baseURL: 'http://localhost:5173',
+    screenshot: 'only-on-failure',
+    trace: 'on-first-retry',
+  },
+  reporter: [['list'], ['html', { open: 'never' }]],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox',  use: { ...devices['Desktop Firefox'] } },
+  ],
+  webServer: {
+    command: 'npm run preview',
+    url: 'http://localhost:5173',
+    reuseExistingServer: true,
+  },
+});`;
+            stage.innerHTML = `
+              <div class="stack">
+                <div>
+                  <h2>2. Configuración del Framework (<code class="text-cyan">playwright.config.js</code>)</h2>
+                  <p class="muted">Cómo está orquestada la ejecución de pruebas para ser rápida, portable y auditable.</p>
+                </div>
+                <div class="grid-2">
+                  <div class="stack-sm">
+                    ${items.map((it) => `
+                      <div class="box ${it.accent} stack-sm">
+                        <div class="row-between"><span class="${it.tc}" style="font-size: 12px; font-weight: 700;">${it.k}</span><span class="tag"><code>${it.v}</code></span></div>
+                        <p class="muted" style="font-size: 12px;">${it.d}</p>
+                      </div>`).join('')}
+                  </div>
+                  ${ideWindow('playwright.config.js', cfgCode, false)}
+                </div>
+              </div>`;
+            break;
+          }
+
+          case 3: {
+            const badCode = `// ✗ Frágil: se rompe si cambia un div o clase Tailwind
+await page.locator('div.max-w-md > form > div:nth-child(1) > input').fill('admin');
+await page.locator('button.bg-teal-600.w-full').click();
+await expect(page.locator('.text-rose-700')).toHaveText('Contraseña incorrecta');`;
+            const goodCode = `// ✓ Resiliente y accesible (Playwright Best Practices)
+await page.getByLabel('Cédula').fill('admin');
+await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+await expect(page.getByRole('alert')).toHaveText('Contraseña incorrecta');
+await page.getByRole('button', { name: 'Eliminar Terapia para eliminar' }).click();`;
+
+            stage.innerHTML = `
+              <div class="stack">
+                <div class="row-between">
+                  <div>
+                    <h2>3. Selectores Semánticos y Patrón AAA</h2>
+                    <p class="muted">Diseñamos la interfaz pensada para testabilidad y accesibilidad.</p>
+                  </div>
+                  <div class="tabs">
+                    <button data-selmode="bad" type="button" class="tab-btn" style="${selectorMode === 'bad' ? 'background: var(--red); color: #fff;' : ''}">✗ Mala Práctica (Frágil)</button>
+                    <button data-selmode="good" type="button" class="tab-btn" style="${selectorMode === 'good' ? 'background: var(--green); color: #fff;' : ''}">✓ Buena Práctica (Usada)</button>
+                  </div>
+                </div>
+                <div class="box ${selectorMode === 'bad' ? 'accent-red' : 'accent-green'} stack-sm">
+                  <p class="${selectorMode === 'bad' ? 'text-red' : 'text-green'}" style="font-size: 12px; font-weight: 700;">
+                    ${selectorMode === 'bad' ? '✗ Selectores acoplados a estructura CSS o XPath' : '✓ Selectores resilientes orientados al usuario'}
+                  </p>
+                  ${ideWindow(selectorMode === 'bad' ? 'anti-pattern.spec.js' : 'semantic-selectors.spec.js', selectorMode === 'bad' ? badCode : goodCode, false)}
+                </div>
+                <div class="grid-3">
+                  <div class="box accent-cyan stack-sm"><p class="text-cyan" style="font-weight: 700; font-size: 13px;">1. Arrange (Preparar)</p><p class="muted" style="font-size: 12px;">Configurar mocks con <code>page.route()</code>, autenticar con helper <code>login()</code> y navegar a la ruta objetivo.</p></div>
+                  <div class="box accent-amber stack-sm"><p class="text-amber" style="font-weight: 700; font-size: 13px;">2. Act (Actuar)</p><p class="muted" style="font-size: 12px;">Interactuar como usuario real: <code>.fill()</code>, <code>.selectOption()</code> y <code>.click()</code> sobre botones accesibles.</p></div>
+                  <div class="box accent-green stack-sm"><p class="text-green" style="font-weight: 700; font-size: 13px;">3. Assert (Comprobar)</p><p class="muted" style="font-size: 12px;">Validar con auto-reintento: <code>toBeVisible()</code>, <code>not.toBeVisible()</code>, <code>toHaveText()</code> y <code>toHaveClass(/completed/)</code>.</p></div>
+                </div>
+              </div>`;
+            stage.querySelectorAll('[data-selmode]').forEach((b) => b.addEventListener('click', () => { selectorMode = b.getAttribute('data-selmode'); renderSlide(); }));
+            break;
+          }
+
+          case 4: {
+            const sc = MOCK_SCENARIOS[mockScenario];
+            stage.innerHTML = `
+              <div class="stack">
+                <div>
+                  <h2>4. Aislamiento y Mocking de Red con <code class="text-cyan">page.route()</code></h2>
+                  <p class="muted">Selecciona un escenario interceptado para ver cómo garantizamos pruebas deterministas sin depender de PostgreSQL.</p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  ${Object.entries(MOCK_SCENARIOS).map(([k, v]) => `<button data-mock="${k}" type="button" class="btn ${mockScenario === k ? 'btn-primary' : ''}">${v.label}</button>`).join('')}
+                </div>
+                <div class="box ${sc.accent} stack-sm">
+                  <div class="row-between"><h3>${sc.title}</h3><span class="badge ${sc.badge}">${sc.file}</span></div>
+                  ${ideWindow(sc.file, sc.route, false)}
+                  <p class="muted"><strong>Por qué es clave en QA:</strong> ${sc.why}</p>
+                </div>
+              </div>`;
+            stage.querySelectorAll('[data-mock]').forEach((b) => b.addEventListener('click', () => { mockScenario = b.getAttribute('data-mock'); renderSlide(); }));
+            break;
+          }
+
+          case 5: {
+            const filtered = MATRIX.filter((m) => matrixFilter === 'all' || m.cat === matrixFilter);
+            stage.innerHTML = `
+              <div class="stack">
+                <div class="row-between">
+                  <div>
+                    <h2>5. Matriz de Casos de Prueba (CP-01 a CP-08)</h2>
+                    <p class="muted">Trazabilidad completa entre requisito funcional, tipo de prueba y resultado esperado.</p>
+                  </div>
+                  <div class="tabs">
+                    <button data-mfilter="all" type="button" class="tab-btn ${matrixFilter === 'all' ? 'active' : ''}">Todas (8)</button>
+                    <button data-mfilter="auth" type="button" class="tab-btn ${matrixFilter === 'auth' ? 'active' : ''}">Autenticación</button>
+                    <button data-mfilter="neg" type="button" class="tab-btn ${matrixFilter === 'neg' ? 'active' : ''}">Validación / Negativas</button>
+                    <button data-mfilter="flow" type="button" class="tab-btn ${matrixFilter === 'flow' ? 'active' : ''}">Flujo, Filtro y Eliminar</button>
+                  </div>
+                </div>
+                <div class="box" style="padding: 0; overflow-x: auto;">
+                  <table>
+                    <thead><tr><th>ID</th><th>Escenario</th><th>Tipo</th><th>Precondición</th><th>Resultado Esperado</th><th>Archivo</th></tr></thead>
+                    <tbody>
+                      ${filtered.map((r) => `
+                        <tr>
+                          <td class="text-cyan" style="font-family: monospace; font-weight: 700;">${r.id}</td>
+                          <td style="font-weight: 600;">${r.name}</td>
+                          <td><span class="badge ${r.badge}">${r.type}</span></td>
+                          <td class="muted">${r.pre}</td>
+                          <td class="muted">${r.expected}</td>
+                          <td style="font-family: monospace;">${r.file}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>`;
+            stage.querySelectorAll('[data-mfilter]').forEach((b) => b.addEventListener('click', () => { matrixFilter = b.getAttribute('data-mfilter'); renderSlide(); }));
+            break;
+          }
+
+          case 6: {
+            const item = CODE_P1_P5[codeTab];
+            stage.innerHTML = `
+              <div class="stack">
+                <div>
+                  <h2>6. Análisis de Código Real: Pruebas 1 a 5</h2>
+                  <p class="muted">Inspección de los casos base de autenticación, validación y registro con resaltado de sintaxis.</p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  ${CODE_P1_P5.map((t, i) => `<button data-ctab="${i}" type="button" class="btn ${codeTab === i ? 'btn-primary' : ''}">${t.tab}</button>`).join('')}
+                </div>
+                <div class="box accent-cyan stack-sm">
+                  <p style="font-weight: 700;">${item.goal}</p>
+                  <div class="tag" style="display: block; padding: 8px 10px;"><strong class="text-purple">Estructura AAA:</strong> <span class="muted">${item.aaa}</span></div>
+                  ${ideWindow(item.file, item.code, false)}
+                </div>
+              </div>`;
+            stage.querySelectorAll('[data-ctab]').forEach((b) => b.addEventListener('click', () => { codeTab = Number(b.getAttribute('data-ctab')); renderSlide(); }));
+            break;
+          }
+
+          case 7: {
+            const visible = sandboxItems.filter((it) => {
+              if (sandboxFilter === 'pendientes') return it.estado === 'pendiente';
+              if (sandboxFilter === 'completadas') return it.estado === 'completada';
+              return true;
+            });
+            stage.innerHTML = `
+              <div class="stack">
+                <div>
+                  <h2>7. Sandbox en Vivo: Pruebas 6, 7 y 8</h2>
+                  <p class="muted">Interactúa con este simulador para demostrar en vivo cómo Playwright prueba Completar (P6), Filtrar (P7) y Eliminar (P8).</p>
+                </div>
+                <div class="grid-2">
+                  <div class="box stack-sm">
+                    <div style="display: flex; gap: 8px;">
+                      <input id="sb-input" type="text" placeholder="Ej: Cita completada de control" />
+                      <button id="sb-add" type="button" class="btn btn-primary">Registrar</button>
+                    </div>
+                    <div class="tabs">
+                      <button data-sbf="todas" type="button" class="tab-btn ${sandboxFilter === 'todas' ? 'active' : ''}">Todas</button>
+                      <button data-sbf="pendientes" type="button" class="tab-btn" style="${sandboxFilter === 'pendientes' ? 'background: var(--amber); color: #fff;' : ''}">Pendientes</button>
+                      <button data-sbf="completadas" type="button" class="tab-btn" style="${sandboxFilter === 'completadas' ? 'background: var(--green); color: #fff;' : ''}">Completadas</button>
+                    </div>
+                    <div class="stack-sm">
+                      ${visible.length === 0
+                        ? '<p class="muted" style="font-size: 12px; text-align: center; padding: 14px;">No hay elementos para este filtro.</p>'
+                        : visible.map((it) => `
+                          <div class="box row-between ${it.estado === 'completada' ? 'completed accent-green' : 'accent-amber'}" style="padding: 10px 12px;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                              <span class="badge ${it.estado === 'completada' ? 'badge-green' : 'badge-amber'}">${it.estado === 'completada' ? '✓ completada' : '● pendiente'}</span>
+                              <span class="${it.estado === 'completada' ? 'completed-text' : ''}" style="font-weight: 600; font-size: 13px;">${escapeHtml(it.texto)}</span>
+                            </div>
+                            <div style="display: flex; gap: 6px;">
+                              ${it.estado === 'pendiente' ? `<button data-sb-complete="${it.id}" type="button" class="btn" style="border-color: var(--green); color: var(--green); background: var(--green-soft);">✓ Completar</button>` : ''}
+                              <button data-sb-del="${it.id}" type="button" class="btn" style="border-color: var(--red); color: var(--red); background: var(--red-soft);">✕ Eliminar</button>
+                            </div>
+                          </div>`).join('')
+                      }
+                    </div>
+                  </div>
+                  <div class="box accent-purple stack" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div class="stack-sm">
+                      <span class="badge badge-purple">Inspector Playwright en Tiempo Real</span>
+                      <p class="muted" style="font-size: 13px;">${escapeHtml(sandboxLog)}</p>
+                      ${ideWindow('assertion-live.spec.js', sandboxAssertion, false)}
+                    </div>
+                    <div><button id="sb-reset" type="button" class="btn">↺ Reiniciar Sandbox</button></div>
+                  </div>
+                </div>
+              </div>`;
+            bindSlide8();
+            break;
+          }
+
+          case 8: {
+            const totalShow = simRunning ? simStep : 10;
+            const suites = [
+              'auth.spec.js · P1 elementos de login',
+              'auth.spec.js · P2 credenciales incorrectas',
+              'auth.spec.js · P3 credenciales correctas',
+              'citas.spec.js · P4 validar cita vacía',
+              'citas.spec.js · P5 agendar cita OK',
+              'citas.spec.js · P6 flujo completo + completed',
+              'citas.spec.js · P7 filtrar Pendientes/Completadas/Todas',
+              'terapias.spec.js · P4 validar terapia vacía',
+              'terapias.spec.js · P5 crear terapia OK',
+              'terapias.spec.js · P8 eliminar terapia'
+            ];
+            stage.innerHTML = `
+              <div class="stack">
+                <div class="row-between">
+                  <div>
+                    <h2>8. Evidencia de Ejecución y Bugs Depurados</h2>
+                    <p class="muted">Salida real: <strong class="text-green">20 passed (31.1s)</strong> · 10 pruebas en Chromium + 10 en Firefox.</p>
+                  </div>
+                  <button id="btn-sim-exec" type="button" class="btn btn-primary">${simRunning ? 'Ejecutando...' : '▶ Simular npx playwright test'}</button>
+                </div>
+                <div class="grid-2">
+                  <div class="ide-win">
+                    <div class="ide-bar">
+                      <div class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+                      <code class="text-green" style="font-size: 11px;">npx playwright test</code>
+                    </div>
+                    <div style="padding: 12px 14px;" class="stack-sm">
+                      <p class="text-cyan" style="font-family: monospace; font-size: 12px; font-weight: 700;">Running 20 tests using 4 workers</p>
+                      <div class="stack-sm" style="font-family: monospace; font-size: 12px;">
+                        ${suites.map((name, i) => `
+                          <div class="row-between">
+                            <span class="muted">${name}</span>
+                            <span>${i < totalShow
+                              ? '<span class="text-green">ok</span> <span class="text-cyan">[chromium]</span> + <span class="text-amber">[firefox]</span>'
+                              : '<span class="muted">⏳</span>'
+                            }</span>
+                          </div>`).join('')}
+                      </div>
+                      <p class="text-green" style="font-family: monospace; font-size: 12px; font-weight: 700; padding-top: 8px; border-top: 1px solid var(--border);">
+                        ${totalShow >= 10 ? '✓ 20 passed (31.1s)' : `Progreso: ${totalShow * 2} / 20`}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="stack-sm">
+                    ${BUGS_FOUND.map((b, idx) => `
+                      <div class="box ${openBug === idx ? 'accent-amber' : ''}" style="padding: 0; overflow: hidden;">
+                        <button data-bug="${idx}" type="button" class="row-between" style="width: 100%; background: transparent; border: none; color: var(--fg); padding: 10px 14px; font-weight: 700; font-size: 12px; cursor: pointer; text-align: left;">
+                          <span>${b.title}</span><span class="text-amber">${openBug === idx ? '▲' : '▼'}</span>
+                        </button>
+                        ${openBug === idx ? `
+                          <div class="stack-sm" style="padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12px;">
+                            <p><span class="badge badge-red">Causa</span> <span class="muted">${b.cause}</span></p>
+                            <p><span class="badge badge-green">Solución</span> <span class="muted">${b.fix}</span></p>
+                          </div>` : ''}
+                      </div>`).join('')}
+                  </div>
+                </div>
+              </div>`;
+            document.getElementById('btn-sim-exec').addEventListener('click', runSimExec);
+            stage.querySelectorAll('[data-bug]').forEach((b) => b.addEventListener('click', () => { openBug = Number(b.getAttribute('data-bug')); renderSlide(); }));
+            break;
+          }
+
+          case 9: {
+            const answered = Object.keys(quizAnswers).length;
+            const score = QUIZ.reduce((acc, q, i) => acc + (quizAnswers[i] === q.correct ? 1 : 0), 0);
+            const cmds = `cd Flova_front\nnpm run build\nnpm run test:e2e\nnpm run test:e2e:report`;
+            stage.innerHTML = `
+              <div class="stack">
+                <div class="row-between">
+                  <div>
+                    <h2>9. Quiz de Pruebas de Software y Demo en Vivo</h2>
+                    <p class="muted">Comprueba el dominio de los conceptos de QA y ejecuta el reporte HTML en vivo.</p>
+                  </div>
+                  <span class="badge ${score === QUIZ.length ? 'badge-green' : 'badge-purple'}">Puntaje: ${score} / ${QUIZ.length} (${answered} respondidas)</span>
+                </div>
+                <div class="grid-2">
+                  ${QUIZ.map((item, qi) => `
+                    <div class="box stack-sm">
+                      <p style="font-weight: 700; font-size: 12px;">${item.q}</p>
+                      <div class="stack-sm">
+                        ${item.options.map((opt, oi) => {
+                          let cls = 'quiz-opt';
+                          if (quizAnswers[qi] !== undefined) {
+                            if (oi === item.correct) cls += ' correct';
+                            else if (quizAnswers[qi] === oi) cls += ' wrong';
+                          }
+                          return `<button data-quiz-q="${qi}" data-quiz-opt="${oi}" type="button" class="${cls}">${opt}</button>`;
+                        }).join('')}
+                      </div>
+                      ${quizAnswers[qi] !== undefined ? `<p class="muted" style="font-size: 12px; padding-top: 6px; border-top: 1px solid var(--border);">${item.explain}</p>` : ''}
+                    </div>`).join('')}
+                </div>
+                <div class="ide-win">
+                  <div class="ide-bar">
+                    <div class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>
+                    <button id="btn-copy" type="button" class="btn btn-primary">Copiar comandos de prueba</button>
+                  </div>
+                  <pre id="demo-cmds"><code>${escapeHtml(cmds)}</code></pre>
+                </div>
+              </div>`;
+            stage.querySelectorAll('[data-quiz-opt]').forEach((b) => b.addEventListener('click', () => {
+              quizAnswers[Number(b.getAttribute('data-quiz-q'))] = Number(b.getAttribute('data-quiz-opt'));
+              renderSlide();
+            }));
+            document.getElementById('btn-copy').addEventListener('click', copyCommands);
+            break;
+          }
+        }
+      }
+
+      function bindSlide8() {
+        document.getElementById('sb-add').addEventListener('click', () => {
+          const inp = document.getElementById('sb-input');
+          const val = inp.value.trim();
+          if (!val) {
+            sandboxLog = 'Validación activada (Prueba 4): campo vacío rechazado.';
+            sandboxAssertion = "await expect(page.getByRole('alert')).toBeVisible();";
+          } else {
+            sandboxItems.push({ id: sandboxNextId++, texto: val, estado: 'pendiente' });
+            sandboxLog = `Prueba 5/7: Se registró "${val}" con estado pendiente.`;
+            sandboxAssertion = `await expect(page.getByText('${val}')).toBeVisible();`;
+          }
+          renderSlide();
+        });
+        document.querySelectorAll('[data-sbf]').forEach((b) => b.addEventListener('click', () => {
+          sandboxFilter = b.getAttribute('data-sbf');
+          const label = sandboxFilter === 'pendientes' ? 'Pendientes' : sandboxFilter === 'completadas' ? 'Completadas' : 'Todas';
+          sandboxLog = `Prueba 7: Filtro "${label}" aplicado sobre la lista.`;
+          sandboxAssertion = `await page.getByRole('button', { name: '${label}' }).click();`;
+          renderSlide();
+        }));
+        document.querySelectorAll('[data-sb-complete]').forEach((b) => b.addEventListener('click', () => {
+          const item = sandboxItems.find((x) => x.id === Number(b.getAttribute('data-sb-complete')));
+          if (item) {
+            item.estado = 'completada';
+            sandboxLog = `Prueba 6: "${item.texto}" marcado como completado (clase .completed aplicada).`;
+            sandboxAssertion = `await expect(page.getByText('${item.texto}').locator('..')).toHaveClass(/completed/);`;
+          }
+          renderSlide();
+        }));
+        document.querySelectorAll('[data-sb-del]').forEach((b) => b.addEventListener('click', () => {
+          const id = Number(b.getAttribute('data-sb-del'));
+          const item = sandboxItems.find((x) => x.id === id);
+          sandboxItems = sandboxItems.filter((x) => x.id !== id);
+          if (item) {
+            sandboxLog = `Prueba 8: "${item.texto}" eliminado del DOM.`;
+            sandboxAssertion = `await expect(page.getByText('${item.texto}')).not.toBeVisible();`;
+          }
+          renderSlide();
+        }));
+        document.getElementById('sb-reset').addEventListener('click', () => {
+          sandboxItems = [{ id: 1, texto: 'Realizar control de fisioterapia', estado: 'pendiente' }];
+          sandboxNextId = 2;
+          sandboxFilter = 'todas';
+          sandboxLog = 'Sandbox reiniciado.';
+          sandboxAssertion = "await expect(page.getByText('Realizar control de fisioterapia')).toBeVisible();";
+          renderSlide();
+        });
+      }
+
+      function runSimExec() {
+        clearInterval(simTimer);
+        simRunning = true;
+        simStep = 0;
+        renderSlide();
+        simTimer = setInterval(() => {
+          simStep++;
+          if (simStep >= 10) {
+            clearInterval(simTimer);
+            simRunning = false;
+          }
+          renderSlide();
+        }, 300);
+      }
+
+      function copyCommands() {
+        const text = document.getElementById('demo-cmds').textContent;
+        const btn = document.getElementById('btn-copy');
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => {
+            btn.textContent = '¡Copiado!';
+            setTimeout(() => { btn.textContent = 'Copiar comandos de prueba'; }, 1500);
+          });
+        }
+      }
+
+      function goToSlide(idx) {
+        clearInterval(simTimer);
+        simRunning = false;
+        currentSlide = (idx + SLIDES.length) % SLIDES.length;
+        renderSlide();
+      }
+
+      function toggleNotes() { document.getElementById('notes-panel').classList.toggle('hidden'); }
+
+      function openIndex() {
+        const grid = document.getElementById('index-grid');
+        grid.innerHTML = SLIDES.map((s, idx) => `
+          <button data-goto="${idx}" type="button" class="box ${idx === currentSlide ? 'active' : ''}" style="text-align: left; cursor: pointer; color: var(--fg);">
+            <p class="text-cyan" style="font-size: 12px; font-weight: 700;">Diapositiva ${idx + 1}</p>
+            <p style="font-weight: 700;">${s.title}</p>
+            <p class="muted" style="font-size: 12px;">${s.subtitle}</p>
+          </button>`).join('');
+        grid.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => {
+          document.getElementById('index-modal').classList.add('hidden');
+          goToSlide(Number(b.getAttribute('data-goto')));
+        }));
+        document.getElementById('index-modal').classList.remove('hidden');
+      }
+
+      function toggleTheme() {
+        const root = document.documentElement;
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        document.getElementById('btn-theme').textContent = next === 'dark' ? 'Tema Claro' : 'Tema Oscuro';
+      }
+
+      function toggleFullscreen() {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+
+      document.getElementById('btn-prev').addEventListener('click', () => { if (currentSlide > 0) goToSlide(currentSlide - 1); });
+      document.getElementById('btn-next').addEventListener('click', () => goToSlide(currentSlide + 1));
+      document.getElementById('btn-notes').addEventListener('click', toggleNotes);
+      document.getElementById('btn-close-notes').addEventListener('click', toggleNotes);
+      document.getElementById('btn-index').addEventListener('click', openIndex);
+      document.getElementById('btn-close-index').addEventListener('click', () => document.getElementById('index-modal').classList.add('hidden'));
+      document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'ArrowRight' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) {
+          e.preventDefault();
+          goToSlide(currentSlide + 1);
+        } else if (e.key === 'ArrowLeft') {
+          if (currentSlide > 0) goToSlide(currentSlide - 1);
+        } else if (e.key.toLowerCase() === 'n') toggleNotes();
+        else if (e.key.toLowerCase() === 'g') openIndex();
+        else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+        else if (e.key === 'Escape') document.getElementById('index-modal').classList.add('hidden');
+      });
+
+      renderSlide();
+    })();
+  </script>
+</body>
+</html>
